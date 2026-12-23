@@ -1,0 +1,23 @@
+# Виртуальное окружение Python
+venv/
+.env
+
+# Отчёты Allure 
+allure-results/
+allure-report/
+
+# Кэш тестов
+.pytest_cache/
+
+# Файлы IDE
+.idea/
+.vscode/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.DS_Store
+
+# Временные файлы
+*.tmp
+*.temp
