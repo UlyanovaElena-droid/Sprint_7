@@ -41,29 +41,29 @@ class TestCreateOrder:
 
 class TestGetOrders:
 
-    @allure.title("Получение списка заказов: базовый сценарий")
-    def test_get_orders_base(self, api):
+    @allure.title("Получение списка заказов: непустой список")
+    def test_get_orders_non_empty(self, api, created_order):
+        """Проверяет, что при наличии заказов возвращается корректный список."""
         with allure.step("Отправляем GET‑запрос на получение списка заказов"):
             response = api.get_orders()
 
         with allure.step("Проверяем статус ответа"):
             assert response.status_code == 200, f"Ожидался статус 200, но получен {response.status_code}"
 
-        with allure.step("Проверяем структуру ответа"):
+        with allure.step("Проверяем структуру ответа и первого заказа"):
             json_response = response.json()
-
             assert "orders" in json_response, "В ответе отсутствует ключ 'orders'"
             assert isinstance(json_response["orders"], list), "Ключ 'orders' должен содержать список"
 
-            if json_response["orders"]: 
-                first_order = json_response["orders"][0]
-                assert isinstance(first_order, dict), "Каждый заказ должен быть словарём"
-                assert "id" in first_order, "У заказа должен быть ключ 'id'"
-                assert "track" in first_order, "У заказа должен быть ключ 'track'"
+            first_order = json_response["orders"][0]
+            
+            assert isinstance(first_order, dict), "Каждый заказ должен быть словарём"
+            assert "id" in first_order, "У заказа должен быть ключ 'id'"
+            assert "track" in first_order, "У заказа должен быть ключ 'track'" 
 
     @allure.title("Получение заказов по courierId")
-    def test_get_orders_by_courier_id(self, api, created_courier):
-        courier_id = created_courier["id"]
+    def test_get_orders_by_courier_id(self, api, created_order):
+        courier_id = created_order["courier_id"]
 
         with allure.step(f"Отправляем запрос с courierId={courier_id}"):
             params = {"courierId": courier_id}
@@ -74,6 +74,11 @@ class TestGetOrders:
             json_response = response.json()
             assert "orders" in json_response
             assert isinstance(json_response["orders"], list)
+
+            assert len(json_response["orders"]) > 0, "Ожидался хотя бы один заказ для этого курьера"
+            
+            first_order = json_response["orders"][0]
+            assert first_order.get("courierId") == courier_id, "Заказ должен принадлежать указанному курьеру"
 
     @allure.title("Получение заказов с ограничением limit")
     def test_get_orders_with_limit(self, api):
@@ -102,5 +107,3 @@ class TestGetOrders:
             json_response = response.json()
             assert "message" in json_response, "В ответе ошибки должен быть ключ 'message'"
             assert "Курьер с идентификатором" in json_response["message"], "Сообщение об ошибке некорректно"
-
-

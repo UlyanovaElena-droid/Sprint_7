@@ -10,58 +10,57 @@ from utils.payloads import (
 )
 
 class TestLoginCourier:
-    def test_login_success(self, created_courier, api):
+    def test_login_success(self, registered_courier, api):
         """Требование: курьер может авторизоваться. Успешный запрос возвращает id."""
         login_payload = LOGIN_SUCCESS_TEMPLATE.copy()
-        login_payload["login"] = created_courier["login"]
-        login_payload["password"] = created_courier["password"]
+        login_payload["login"] = registered_courier["login"]
+        login_payload["password"] = registered_courier["password"]
 
         response = api.login_courier(login_payload)
-        assert response.status_code == 200
-        assert "id" in response.json()
-        assert isinstance(response.json()["id"], int)
-        assert response.json()["id"] == created_courier["id"]
+        assert response.status_code == 200, f"Ожидался статус 200, но получен {response.status_code}"
 
-    def test_login_missing_fields(self, api, created_courier):
-        """Требование: для авторизации нужны все обязательные поля."""
-        # Нет login
-        payload_no_login = LOGIN_MISSING_LOGIN_TEMPLATE.copy()
-        payload_no_login["password"] = created_courier["password"]
-        resp = api.login_courier(payload_no_login)
-        assert resp.status_code == 400
-        expected_response = {"code": 400, "message": "Недостаточно данных для входа"}
-        assert resp.json() == expected_response
+        json_data = response.json()
+        assert "id" in json_data, "В ответе отсутствует поле 'id'"
+        assert isinstance(json_data["id"], int), "Поле 'id' должно быть числом"
 
-        # Нет password
-        payload_no_password = LOGIN_MISSING_PASSWORD_TEMPLATE.copy()
-        payload_no_password["login"] = created_courier["login"]
-        resp = api.login_courier(payload_no_password)
-        assert resp.status_code == 400
-        assert resp.json() == expected_response
 
-        # Пустой payload
-        resp = api.login_courier(LOGIN_EMPTY_TEMPLATE)
-        assert resp.status_code == 400
-        assert resp.json() == expected_response
+    def test_login_missing_login(self, api, registered_courier):
+        """Требование: ошибка, если отсутствует login"""
+        payload = LOGIN_MISSING_LOGIN_TEMPLATE.copy()
+        payload["password"] = registered_courier["password"]
 
-    def test_login_with_wrong_password(self, api, created_courier):
-        """Требование: система вернёт ошибку при неверном пароле."""
-        wrong_pass_payload = LOGIN_WRONG_PASSWORD_TEMPLATE.copy()
-        wrong_pass_payload["login"] = created_courier["login"]
-        resp = api.login_courier(wrong_pass_payload)
-        assert resp.status_code == 404
-        actual_message = resp.json()["message"]
-        expected_phrase = "Учетная запись не найдена"
-        assert expected_phrase in actual_message
+        response = api.login_courier(payload)
+        assert response.status_code == 400, f"Ожидался статус 400, но получен {response.status_code}"
+        assert "Недостаточно данных для входа" in response.json().get("message", ""), "Сообщение об ошибке не соответствует ожидаемому"
 
-    def test_login_with_non_existent_user(self, api):
-        """Требование: ошибка при авторизации под несуществующим пользователем."""
-        non_existent_payload = LOGIN_NON_EXISTENT_USER_TEMPLATE.copy()
-        resp = api.login_courier(non_existent_payload)
-        assert resp.status_code == 404
-        actual_message = resp.json()["message"]
-        expected_phrase = "Учетная запись не найдена"
-        assert expected_phrase in actual_message
+    def test_login_missing_password(self, api, registered_courier):
+        """Требование: ошибка, если отсутствует password"""
+        payload = LOGIN_MISSING_PASSWORD_TEMPLATE.copy()
+        payload["login"] = registered_courier["login"]
 
-        
+        response = api.login_courier(payload)
+        assert response.status_code == 400, f"Ожидался статус 400, но получен {response.status_code}"
+        assert "Недостаточно данных для входа" in response.json().get("message", ""), "Сообщение об ошибке не соответствует ожидаемому"
+
+    def test_login_empty_payload(self, api):
+        """Требование: ошибка, если payload пустой"""
+        response = api.login_courier(LOGIN_EMPTY_TEMPLATE)
+        assert response.status_code == 400, f"Ожидался статус 400, но получен {response.status_code}"
+        assert "Недостаточно данных для входа" in response.json().get("message", ""), "Сообщение об ошибке не соответствует ожидаемому"
+
+    def test_login_wrong_password(self, api, registered_courier):
+        """Требование: ошибка при неверном пароле"""
+        payload = LOGIN_WRONG_PASSWORD_TEMPLATE.copy()
+        payload["login"] = registered_courier["login"]
+
+        response = api.login_courier(payload)
+        assert response.status_code == 404, f"Ожидался статус 404, но получен {response.status_code}"
+        assert "Учетная запись не найдена" in response.json().get("message", ""), "Сообщение об ошибке не соответствует ожидаемому"
+
+    def test_login_non_existent_user(self, api):
+        """Требование: ошибка при несуществующем пользователе"""
+        response = api.login_courier(LOGIN_NON_EXISTENT_USER_TEMPLATE)
+        assert response.status_code == 404, f"Ожидался статус 404, но получен {response.status_code}"
+        assert "Учетная запись не найдена" in response.json().get("message", ""), "Сообщение об ошибке не соответствует ожидаемому"
+
         

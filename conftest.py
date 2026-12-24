@@ -1,7 +1,9 @@
 # conftest.py
 import pytest
+import random
+import time
 from api_methods import ApiMethods
-from utils.payloads import generate_unique_login, CREATE_COURIER_TEMPLATE
+from utils.payloads import CREATE_COURIER_TEMPLATE, CREATE_ORDER_TEMPLATE, generate_unique_login
 
 
 @pytest.fixture
@@ -9,30 +11,49 @@ def api():
     return ApiMethods()
 
 @pytest.fixture
-def created_courier(api):
-    """Фикстура: создаёт курьера перед тестом и возвращает его данные."""
-
+def registered_courier(api):
+    """Фикстура: создаёт курьера, возвращает его данные, удаляет курьера после теста, даже если тест упал."""
     login = generate_unique_login()
-    password = CREATE_COURIER_TEMPLATE["password"]
-
     payload = CREATE_COURIER_TEMPLATE.copy()
     payload["login"] = login
 
-    response_create = api.create_courier(payload)
-    assert response_create.status_code == 201, f"Не удалось создать курьера: {response_create.status_code}"
+    response = api.create_courier(payload)
+    courier_id = response.json().get("id") 
+    password = payload["password"] 
 
-    login_payload = {
-        "login": login,
-        "password": password
-    }
-    response_login = api.login_courier(login_payload)
-    assert response_login.status_code == 200, f"Не удалось получить ID курьера: {response_login.status_code}"
+    try:
+        yield {
+            "login": login,
+            "password": password, 
+            "id": courier_id
+        }
+    finally:
+        if courier_id:
+            api.delete_courier(courier_id) 
 
-    courier_id = response_login.json().get("id")
-    assert courier_id is not None, "Не удалось получить ID курьера"
+@pytest.fixture
+def created_order(api):
+    """Создаёт курьера и заказ для него."""
+    login = generate_unique_login()
+    payload_courier = CREATE_COURIER_TEMPLATE.copy()
+    payload_courier["login"] = login
+    
+    resp_courier = api.create_courier(payload_courier)
+    courier_id = resp_courier.json().get("id")
 
-    yield {
-        "login": login,
-        "password": password,
-        "id": courier_id
-    } 
+    address = f"Panda, {random.randint(10000, 99999)} apt. {int(time.time())}"
+    payload_order = CREATE_ORDER_TEMPLATE.copy()
+    payload_order["address"] = address
+    payload_order["courierId"] = courier_id 
+    
+    resp_order = api.create_order(payload_order)
+    order_id = resp_order.json().get("track")
+    
+    try:
+        yield {
+            "order_id": order_id,
+            "courier_id": courier_id
+        }
+    finally:
+        if courier_id:
+            api.delete_courier(courier_id) 
