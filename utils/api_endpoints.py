@@ -10,4 +10,3 @@ COURIER_LOGIN_ENDPOINT = "/api/v1/courier/login"
 ORDERS_ENDPOINT = "/api/v1/orders"
 CANCEL_ORDER_ENDPOINT = "/api/v1/orders/cancel"
 ACCEPT_ORDER_ENDPOINT = "/api/v1/orders/accept"
-

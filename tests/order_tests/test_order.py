@@ -31,9 +31,7 @@ class TestCreateOrder:
 
         with allure.step("Проверяем наличие track в ответе"):
             json_response = response.json()
-            
             assert "track" in json_response, "В ответе отсутствует поле 'track'"
-            
             track_value = json_response["track"]
             assert isinstance(track_value, int), f"Track должен быть числом, а получен: {track_value}"
             assert track_value > 0, f"Track должен быть положительным: {track_value}"
@@ -54,9 +52,7 @@ class TestGetOrders:
             json_response = response.json()
             assert "orders" in json_response, "В ответе отсутствует ключ 'orders'"
             assert isinstance(json_response["orders"], list), "Ключ 'orders' должен содержать список"
-
             first_order = json_response["orders"][0]
-            
             assert isinstance(first_order, dict), "Каждый заказ должен быть словарём"
             assert "id" in first_order, "У заказа должен быть ключ 'id'"
             assert "track" in first_order, "У заказа должен быть ключ 'track'" 
@@ -74,9 +70,7 @@ class TestGetOrders:
             json_response = response.json()
             assert "orders" in json_response
             assert isinstance(json_response["orders"], list)
-
             assert len(json_response["orders"]) > 0, "Ожидался хотя бы один заказ для этого курьера"
-            
             first_order = json_response["orders"][0]
             assert first_order.get("courierId") == courier_id, "Заказ должен принадлежать указанному курьеру"
 

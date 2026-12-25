@@ -33,6 +33,4 @@ class ApiMethods:
         """Получает список заказов (с фильтрами)."""
         url = f"{BASE_URL}{ORDERS_ENDPOINT}"
         return requests.get(url, params=params)
-
-
     
